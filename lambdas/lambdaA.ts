@@ -8,5 +8,22 @@ const ddbDocClient = createDDbDocClient();
 
 export const handler: SNSHandler = async (event) => {
   console.log("Event ", JSON.stringify(event));
-
+  const message = JSON.parse(event.Records[0].Sns.Message);
+  const venueType = 
+    event.Records[0].Sns.MessageAttributes.venue_type.Value.toString();
+  const eventType = 
+    event.Records[0].Sns.MessageAttributes.event_type.Value.toString();
+  await ddbDocClient.send(
+    new PutCommand({
+      TableName: process.env.TABLE_NAME,
+      Item: {
+        id: message.orderId,
+        title: message.title,
+        capacity: message.capacity,
+        ticketPrice: message.ticketPrice,
+        venueType: venueType,
+        eventType: eventType,
+      }
+    })
+  )
 };
