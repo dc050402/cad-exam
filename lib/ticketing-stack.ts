@@ -101,6 +101,7 @@ export class TicketingStack extends cdk.Stack {
       memorySize: 128,
       environment: {
         REGION: "eu-west-1",
+        TABLE_NAME: ordersTable.tableName,
       },
     });
 
@@ -114,12 +115,26 @@ export class TicketingStack extends cdk.Stack {
       },
     });
 
+    stream: dynamodb.StreamViewType.NEW_IMAGE,
+
+    lambdaD.addEventSource(
+      new events.DynamoEventSource(ordersTable, {
+        startingPosition: lambda.StartingPosition.LATEST,
+      })
+    );
+
     const rejectedVenueEventSource = new events.SqsEventSource(dlq, {
       batchSize: 5,
       maxBatchingWindow: cdk.Duration.seconds(10),
     });
-    
+
     lambdaB.addEventSource(rejectedVenueEventSource);
+
+    const ordersEventSource = new events.SqsEventSource(ordersQueue, {
+      batchSize: 5, 
+      maxBatchingWindow: cdk.Duration.seconds(5),
+    });
+    lambdaC.addEventSource(ordersEventSource)
 
     
 
@@ -134,6 +149,9 @@ export class TicketingStack extends cdk.Stack {
         }
       })
     );
+
+    ticketingTopic.addSubscription(new subs.SqsSubscription(ordersQueue));
+
 
     // Permissions
 
